@@ -9,15 +9,16 @@
 
 - 纵向跟驰模型：**IDM（Intelligent Driver Model）**
 - 换道模型：骨架内置间隙接受基线，目标升级为 **MOBIL**
-- 渲染：抽象 `IView` 接口，先 `ConsoleView`，后接 EasyX 图形界面
-- 零第三方依赖，仅用标准库（STL），Visual Studio / MinGW 均可编译
+- 渲染：内核通过抽象 `IView` 接口输出；先有 `ConsoleView`，图形界面采用 **Qt6 Widgets**（独立可选目标）
+- 仿真内核零第三方依赖，仅用标准库（STL）；Qt 界面仅在显式开启时才需要 Qt，Visual Studio / MinGW 均可编译
 
 ## 二、目录结构
 
 ```
 SmartDrive-Sim/
-├── include/          # 头文件（接口契约）
-├── src/              # 实现 + main.cpp
+├── include/          # 内核头文件（接口契约）
+├── src/              # 内核实现 + 控制台入口 main.cpp
+├── gui/              # Qt6 图形界面（MainWindow/RoadView/ControlPanel）
 ├── tests/            # 单元测试
 ├── data/             # 轨迹 CSV 输出
 ├── docs/             # 文档（Git流程/环境/架构/分工/任务书/参考资料）
@@ -26,6 +27,8 @@ SmartDrive-Sim/
 ```
 
 ## 三、快速开始
+
+### 控制台版本（默认，零依赖）
 
 ```powershell
 # 1. 克隆
@@ -39,6 +42,19 @@ cmake --build build --config Release
 # 3. 运行（在项目根目录执行，CSV 输出到 data/）
 .\build\Release\SmartDriveSim.exe
 ```
+
+### Qt 图形界面版本（可选）
+
+```powershell
+# 需先安装 Qt6（见 docs/01），通过 CMAKE_PREFIX_PATH 指向 Qt 套件并开启开关
+cmake -S . -B build-qt -G "Visual Studio 17 2022" -A x64 `
+      -DENABLE_QT_GUI=ON `
+      -DCMAKE_PREFIX_PATH="D:\Qt\6.8.3\msvc2022_64"
+cmake --build build-qt --config Release
+.\build-qt\gui\Release\SmartDriveSimQt.exe
+```
+
+界面布局：左侧为运行控制、IDM/MOBIL 调参框、车辆实时数据表与结果统计，右侧主区域用 `QPainter` 绘制车道与车辆（智能车 ego 高亮）。
 
 ## 四、文档导航（新人必读，按顺序）
 
