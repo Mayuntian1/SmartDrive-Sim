@@ -1,0 +1,25 @@
+# 构建产物
+build/
+out/
+x64/
+x86/
+[Dd]ebug/
+[Rr]elease/
+.vs/
+cmake-build-*/
+*.obj
+*.o
+*.exe
+*.pdb
+*.ilk
+*.idb
+CMakeCache.txt
+CMakeFiles/
+
+# 生成的轨迹数据（保留目录，忽略 csv）
+data/*.csv
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
