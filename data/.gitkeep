@@ -1,0 +1,2 @@
+# 占位文件：保证克隆后 data 目录存在。
+# 生成的 trajectory.csv 会被 .gitignore 忽略，不纳入版本库。
