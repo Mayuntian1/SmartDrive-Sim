@@ -40,3 +40,50 @@ double IDM::acceleration(const Vehicle&,const Vehicle*,const IDMParams&);
 
 ## 时间节点
 D1 读 MOBIL/IDM → D2 完成完整准则 → D3 集成 → D4 多场景调参。
+
+---
+
+## Git 操作速查（照着敲，不用理解原理）
+
+> 你的开发分支：**`feat/lane-change`**。完整原理见 [Git 协作标准流程](../00_Git协作标准流程.md)，下面只给要敲的命令。
+
+### ① 第一次：克隆 + 建自己的分支（只做一次）
+
+```powershell
+# 在你想放代码的文件夹里打开 PowerShell
+git clone https://github.com/wangyong-mail/SmartDrive-Sim.git
+cd SmartDrive-Sim
+
+# 基于最新主干，创建并切换到你的分支
+git checkout main
+git pull origin main
+git checkout -b feat/lane-change
+```
+
+### ② 每天开工：先同步别人的最新代码
+
+```powershell
+git checkout main
+git pull origin main
+git checkout feat/lane-change
+git merge main
+```
+
+### ③ 写完代码：提交 + 推送（可重复多次）
+
+```powershell
+git status                                          # 确认改了哪些文件
+git add src/MOBIL.cpp include/MOBIL.h               # 只加自己负责的文件
+git commit -m "feat(MOBIL): 这里写你这次做了什么"
+git push -u origin feat/lane-change                 # 第一次推送；以后直接 git push
+```
+
+### ④ 做完一个模块：在网页发 Pull Request
+
+仓库网页点 **Compare & pull request** → base 选 `main`、compare 选 `feat/lane-change` → 写改动说明 → **Create pull request**，通知组长合并。
+
+### 卡住了怎么办
+
+- 推送被拒（rejected）：先 `git pull` 再 `git push`。
+- 出现 CONFLICT：打开冲突文件，和对应同学确认后保留正确内容，删掉 `<<<<` / `====` / `>>>>` 标记，再 `git add 文件; git commit`。
+- 改错分支或想撤销：先在群里问，别自己乱敲 `reset --hard`。
