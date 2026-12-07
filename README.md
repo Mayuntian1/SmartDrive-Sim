@@ -21,7 +21,7 @@ SmartDrive-Sim/
 ├── gui/              # Qt6 图形界面（MainWindow/RoadView/ControlPanel）
 ├── tests/            # 单元测试
 ├── data/             # 轨迹 CSV 输出
-├── docs/             # 文档（Git流程/环境/架构/分工/任务书/参考资料）
+├── docs/             # 文档（Git流程/环境/架构/分工/CMake/任务书/参考资料）
 ├── CMakeLists.txt
 └── README.md
 ```
@@ -62,5 +62,6 @@ cmake --build build-qt --config Release
 2. [开发环境搭建](docs/01_开发环境搭建.md)
 3. [系统架构与接口契约](docs/02_架构与接口契约.md)
 4. [分工与排期](docs/03_分工与排期.md)
-5. 个人任务书：`docs/tasks/` 下按角色查阅
-6. [参考资料](docs/参考资料.md)
+5. [CMake 构建说明](docs/04_CMake构建说明.md)
+6. 个人任务书：`docs/tasks/` 下按角色查阅
+7. [参考资料](docs/参考资料.md)
