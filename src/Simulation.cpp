@@ -50,7 +50,11 @@ void Simulation::step(double t) {
     for (int id : ids) {
         Vehicle* v = road.get(id);
         if (v == nullptr) continue;
-        const Vehicle* lead = road.leaderInLane(v->lane, v->x);
+        // 换道中按目标车道找前车：提前适配将驶入的间隙，避免“假留在原车道”
+        int followLane = (v->lcState == LaneChangeState::Changing)
+                             ? v->targetLane
+                             : v->lane;
+        const Vehicle* lead = road.leaderInLane(followLane, v->x);
         v->a = IDM::acceleration(*v, lead, idmParams);
     }
 
