@@ -5,6 +5,8 @@ project(SmartDrive_Sim LANGUAGES CXX)
 option(ENABLE_QT_GUI "Build the Qt6 Widgets graphical interface" OFF)
 # 可选：构建环境模块（Road/Lane/Scenario）的测试可执行程序（默认关闭）
 option(ENABLE_ENV_TESTS "Build the environment module tests (tests_env)" OFF)
+# 可选：构建 MOBIL 自测（tests/mobil_selftest.cpp，原先只能用 g++ 手工编译）
+option(ENABLE_MOBIL_TEST "Build the MOBIL self test (tests/mobil_selftest.cpp)" OFF)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,4 +50,11 @@ if (ENABLE_ENV_TESTS)
 
     add_executable(env_tests_behavior tests_env/test_scenario_behavior.cpp)
     target_link_libraries(env_tests_behavior PRIVATE smartdrive_core)
+endif ()
+
+# ---- 可选：MOBIL 自测（tests/mobil_selftest.cpp）----
+# 原先只能手工 g++ 编译，纳入 CMake 后本地与 CI 都能统一构建并跑
+if (ENABLE_MOBIL_TEST)
+    add_executable(mobil_selftest tests/mobil_selftest.cpp)
+    target_link_libraries(mobil_selftest PRIVATE smartdrive_core)
 endif ()
