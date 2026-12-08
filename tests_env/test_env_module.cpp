@@ -246,13 +246,19 @@ void testRecycleOutOfBounds() {
 void testScenarios() {
     section("三类场景生成");
 
-    check(Scenario::count() == 4, "场景数量为 4（三类必需 + 放弃换道联调场景）");
+    // 契约：前三类（任务书要求）必须固定占住 0/1/2，便于 CLI 按序号取场景；
+    // 其后可以继续追加联调 / 演示场景（放弃换道、连续超车），不影响这三项。
+    check(Scenario::count() >= 4, "场景数量不少于 4（三类必需 + 放弃换道联调场景）");
 
     // 任务书要求的三类场景必须齐备
     check(Scenario::byIndex(0) == ScenarioKind::FreeFlow &&
           Scenario::byIndex(1) == ScenarioKind::CarFollowing &&
           Scenario::byIndex(2) == ScenarioKind::ForcedLaneChange,
           "自由流 / 跟驰 / 强制换道 三类场景齐备");
+
+    // 演示场景（连续超车）注册在末尾，供 GUI 默认使用
+    check(Scenario::byIndex(Scenario::count() - 1) == ScenarioKind::DenseOvertaking,
+          "演示场景「连续超车」注册在列表末尾");
 
     for (int i = 0; i < Scenario::count(); ++i) {
         const ScenarioKind kind = Scenario::byIndex(i);
