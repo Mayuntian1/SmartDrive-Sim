@@ -13,6 +13,31 @@ struct CarSpec {
 };
 
 // ---------------------------------------------------------------------------
+// 演示场景：连续超车（GUI 默认）
+//   ego 所在车道 1 密集布置 7 辆慢车（v=12~13），超车道 0 保持空旷，
+//   ego 一次并入车道 0 后连续超越多辆慢车；车道 2 为正常环境车流。
+//   本场景只为界面观感，不参与 tests_env 的行为断言。
+// ---------------------------------------------------------------------------
+constexpr std::array<CarSpec, 16> kDenseOvertaking = {{
+    {1,  10.0, 20.0, 25.0},   // ego（第一个加入，id=0）
+    {1,  60.0, 12.0, 12.0},
+    {2, 100.0, 22.0, 22.0},
+    {1, 135.0, 12.0, 12.0},
+    {2, 170.0, 23.0, 23.0},
+    {1, 210.0, 13.0, 13.0},
+    {2, 250.0, 22.0, 22.0},
+    {1, 285.0, 12.0, 12.0},
+    {2, 320.0, 23.0, 23.0},
+    {1, 360.0, 13.0, 13.0},
+    {2, 400.0, 22.0, 22.0},
+    {1, 450.0, 12.0, 12.0},
+    {2, 490.0, 23.0, 23.0},
+    {1, 550.0, 13.0, 13.0},
+    {0, 760.0, 26.0, 26.0},
+    {2, 640.0, 22.0, 22.0},
+}};
+
+// ---------------------------------------------------------------------------
 // 场景一：自由流
 //   车辆稀疏、间距大、各自按期望速度巡航，ego 前后均无约束，
 //   用于验证"开阔道路"下 IDM 只保留自由项、加速度收敛到期望速度。
@@ -75,17 +100,21 @@ constexpr std::array<CarSpec, 4> kForcedLaneChange = {{
 }};
 
 // ---------------------------------------------------------------------------
-// 场景四：放弃换道（换道组 MOBIL 联调用）
+// 场景四：初始间隙不足（原「放弃换道」，换道组 MOBIL 联调用）
 //   ego 前方有一辆略慢的车（v=18 < ego 的 20），构成换道动机；
-//   但左右相邻车道各有一辆紧贴 ego 后方的慢车，间隙不安全，故放弃换道。
+//   但左右相邻车道各有一辆紧贴 ego 后方的慢车，间隙不安全，故 t=0 决策放弃换道。
 //
 //   初始决策验算（ego x=30，初速 20m/s；needGap = 2+20*1.5 = 32m，s0 = 2m）：
 //     车道0 后车 x=25 -> backGap = (30-4.5) - 25 = 0.5m < s0(2m) -> 间隙不足
 //     车道2 后车 x=25 -> 同上 -> 间隙不足
-//   故基线 MOBIL 对两个相邻车道都返回 -1，ego 保持原车道。
+//   故完整 MOBIL 对两个相邻车道在 t=0 都返回 -1，ego 保持原车道。
 //
-//   注：ego 与后车同为 v=18 的慢车，故后车不会反超 ego，
-//       "后车"身份在仿真过程中保持稳定。
+//   ⚠ 语义边界：本场景只保证「t=0 那一次决策返回 -1」。
+//     实跑（dt=0.2s，60s）ego 约 9.5s 会决策换道、11.6s 落地——
+//     因为 ego 在慢车后减速、两侧后车随即被拉开，间隙迟早张开。
+//     静态初始布局无法长期维持"插不进去"：实测 5 组替代参数
+//     （后车 25m 的 v=18/20/22、两侧并行 v=20/22）都在 60s 内换道 1 次。
+//     因此显示名改为「初始间隙不足」，测试也只断言初始决策。
 // ---------------------------------------------------------------------------
 constexpr std::array<CarSpec, 5> kAbortLaneChange = {{
     {1,  30.0, 20.0, 25.0},   // ego
@@ -117,12 +146,13 @@ const char* name(ScenarioKind kind) {
         case ScenarioKind::FreeFlow:         return "自由流";
         case ScenarioKind::CarFollowing:     return "跟驰";
         case ScenarioKind::ForcedLaneChange: return "强制换道";
-        case ScenarioKind::AbortLaneChange:  return "放弃换道";
+        case ScenarioKind::AbortLaneChange:  return "初始间隙不足";
+        case ScenarioKind::DenseOvertaking:  return "连续超车";
     }
     return "未知";
 }
 
-int count() { return 4; }
+int count() { return 5; }
 
 ScenarioKind byIndex(int index) {
     switch (index) {
@@ -130,6 +160,7 @@ ScenarioKind byIndex(int index) {
         case 1:  return ScenarioKind::CarFollowing;
         case 2:  return ScenarioKind::ForcedLaneChange;
         case 3:  return ScenarioKind::AbortLaneChange;
+        case 4:  return ScenarioKind::DenseOvertaking;
         default: return ScenarioKind::FreeFlow;
     }
 }
@@ -140,6 +171,7 @@ int seed(Road& road, ScenarioKind kind) {
         case ScenarioKind::CarFollowing:     return seedWith(road, kCarFollowing);
         case ScenarioKind::ForcedLaneChange: return seedWith(road, kForcedLaneChange);
         case ScenarioKind::AbortLaneChange:  return seedWith(road, kAbortLaneChange);
+        case ScenarioKind::DenseOvertaking:  return seedWith(road, kDenseOvertaking);
     }
     return -1;
 }
