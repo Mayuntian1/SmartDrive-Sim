@@ -5,7 +5,9 @@
 //       本文件放在 tests_env/ 独立目录，避免与其用例冲突；
 //       两者最终可由组长在 CMake 中统一注册。
 //
-// 运行：bash tools/run_env_tests.sh
+// 运行：cmake -S . -B build -DENABLE_ENV_TESTS=ON
+//       cmake --build build --config Release
+//       build\Release\env_tests_module.exe
 #include <cmath>
 #include <cstdio>
 #include <string>
