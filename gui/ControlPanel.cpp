@@ -110,7 +110,7 @@ ControlPanel::ControlPanel(QWidget* parent) : QWidget(parent) {
     auto* sceneLabel = new QLabel("场景");
     sceneLabel->setObjectName("fieldLabel");
     scenario_ = new QComboBox;
-    scenario_->addItem("换道演示 · 同车道慢前车");
+    scenario_->addItem("连续超车 · 多车交替绕行");
     scenario_->addItem("跟驰场景 · 单前车稳态");
     scenario_->addItem("自由流 · 连续车流");
     sceneRow->addWidget(sceneLabel);
@@ -346,7 +346,7 @@ void ControlPanel::refresh(double simTime) {
                 QFont f = item->font();
                 f.setBold(true);
                 item->setFont(f);
-                item->setBackground(QColor(0x14, 0x33, 0x45));
+                item->setBackground(theme::kAccentSoft);
             }
             table_->setItem(r, col, item);
         };
