@@ -46,6 +46,8 @@ jobs:
         run: .\build\mobil_selftest.exe
 
       - name: 控制台冒烟（跑一遍并写出 trajectory.csv）
+        env:
+          SMARTDRIVE_NO_PAUSE: '1'   # 防止 CI 里等待"按回车键退出"
         run: .\build\SmartDriveSim.exe
 
       - name: 上传控制台产物
@@ -81,6 +83,8 @@ jobs:
         run: ./build/mobil_selftest
 
       - name: 控制台冒烟（跑一遍并写出 trajectory.csv）
+        env:
+          SMARTDRIVE_NO_PAUSE: '1'
         run: ./build/SmartDriveSim
 
   # -------------------------------------------------------------- Qt6 GUI
