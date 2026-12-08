@@ -12,6 +12,7 @@
 #include <algorithm>
 #include "ControlPanel.h"
 #include "RoadView.h"
+#include "Scenario.h"
 #include "Theme.h"
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
@@ -80,6 +81,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     blay->setSpacing(14);
 
     panel_ = new ControlPanel;
+    // 默认演示场景取「连续超车」（Scenario 列表最后一项），打开即是密集车流的观感
+    scenario_ = Scenario::count() - 1;
+    panel_->setScenarioIndex(scenario_);
     auto* panelScroll = new QScrollArea;
     panelScroll->setWidget(panel_);
     panelScroll->setWidgetResizable(true);
@@ -150,78 +154,11 @@ void MainWindow::rebuildSimulation() {
     updateClock();
 }
 
-// 场景构造：默认场景沿用内核 seedScenario()，另外两套在界面层用公开接口组装。
-// 密度按约 8–9 车/(km·车道) 取高速公路自由流状态，同车道初始间距 ≥100 m，
-// 远大于 IDM 期望间距（s0+vT ≈ 40 m），不会触发急刹或连环换道。
-// 后续任务4（道路组）给出场景工厂后，把这里替换成调用即可。
+// 场景构造：统一由内核 Scenario 工厂生成（场景布局由道路环境组维护），
+// 界面只负责把下拉框序号翻译成 ScenarioKind。
+// 旧实现在这里硬编码了三套场景（与内核定义重复），已移除以保证一份布局两处使用。
 void MainWindow::buildScenario() {
-    Road& road = sim_->road;
-    road.vehicles.clear();
-    road.nextId = 0;
-    road.rebuildLaneIndex();
-
-    if (scenario_ == 0) {
-        // 连续超车：ego 车道密集布置 7 辆慢车，超车道（车道0）保持空旷，
-        // ego 一次并入超车道后连续超越多辆慢车；车道2 为正常环境车流
-        road.addVehicle(1, 10.0, 20.0, 25.0);    // ego（id=0）
-        road.addVehicle(1, 60.0, 12.0, 12.0);
-        road.addVehicle(2, 100.0, 22.0, 22.0);
-        road.addVehicle(1, 135.0, 12.0, 12.0);
-        road.addVehicle(2, 170.0, 23.0, 23.0);
-        road.addVehicle(1, 210.0, 13.0, 13.0);
-        road.addVehicle(2, 250.0, 22.0, 22.0);
-        road.addVehicle(1, 285.0, 12.0, 12.0);
-        road.addVehicle(2, 320.0, 23.0, 23.0);
-        road.addVehicle(1, 360.0, 13.0, 13.0);
-        road.addVehicle(2, 400.0, 22.0, 22.0);
-        road.addVehicle(1, 450.0, 12.0, 12.0);
-        road.addVehicle(2, 490.0, 23.0, 23.0);
-        road.addVehicle(1, 550.0, 13.0, 13.0);
-        road.addVehicle(0, 760.0, 26.0, 26.0);
-        road.addVehicle(2, 640.0, 22.0, 22.0);
-        return;
-    }
-
-    if (scenario_ == 1) {
-        // 跟驰：ego 所在车道只保留"慢前车"，保证稳态跟驰；
-        // 两侧车道补成连续车流，营造真实的相邻车道环境
-        road.addVehicle(1, 10.0, 20.0, 26.0);   // ego（id=0）
-        road.addVehicle(1, 70.0, 13.0, 13.0);   // 慢前车
-        road.addVehicle(0, 120.0, 24.0, 24.0);
-        road.addVehicle(2, 180.0, 22.0, 22.0);
-        road.addVehicle(0, 240.0, 24.0, 24.0);
-        road.addVehicle(2, 300.0, 22.0, 22.0);
-        road.addVehicle(0, 360.0, 24.0, 24.0);
-        road.addVehicle(2, 420.0, 22.0, 22.0);
-        road.addVehicle(0, 480.0, 24.0, 24.0);
-        road.addVehicle(2, 540.0, 22.0, 22.0);
-        road.addVehicle(0, 600.0, 24.0, 24.0);
-        road.addVehicle(2, 660.0, 22.0, 22.0);
-        road.addVehicle(0, 720.0, 24.0, 24.0);
-        road.addVehicle(2, 780.0, 22.0, 22.0);
-    } else {
-        // 自由流：三车道错位排布，间距 100–130 m，速度接近期望速度
-        road.addVehicle(1, 10.0, 24.0, 30.0);    // ego（id=0）
-        road.addVehicle(0, 50.0, 25.0, 25.0);
-        road.addVehicle(2, 90.0, 23.0, 23.0);
-        road.addVehicle(1, 120.0, 24.0, 24.0);
-        road.addVehicle(0, 180.0, 26.0, 26.0);
-        road.addVehicle(2, 220.0, 24.0, 24.0);
-        road.addVehicle(1, 230.0, 25.0, 25.0);
-        road.addVehicle(0, 310.0, 25.0, 25.0);
-        road.addVehicle(2, 350.0, 23.0, 23.0);
-        road.addVehicle(1, 340.0, 24.0, 24.0);
-        road.addVehicle(0, 440.0, 26.0, 26.0);
-        road.addVehicle(2, 480.0, 24.0, 24.0);
-        road.addVehicle(1, 450.0, 25.0, 25.0);
-        road.addVehicle(0, 570.0, 25.0, 25.0);
-        road.addVehicle(2, 610.0, 23.0, 23.0);
-        road.addVehicle(1, 560.0, 24.0, 24.0);
-        road.addVehicle(0, 700.0, 26.0, 26.0);
-        road.addVehicle(2, 740.0, 24.0, 24.0);
-        road.addVehicle(1, 670.0, 25.0, 25.0);
-        road.addVehicle(1, 780.0, 24.0, 24.0);
-    }
+    sim_->seedScenarioOf(Scenario::byIndex(scenario_));
 }
 
 void MainWindow::tick() {

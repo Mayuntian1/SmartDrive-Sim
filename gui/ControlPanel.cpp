@@ -15,6 +15,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
+#include "Scenario.h"
 #include "Theme.h"
 
 namespace {
@@ -110,9 +111,10 @@ ControlPanel::ControlPanel(QWidget* parent) : QWidget(parent) {
     auto* sceneLabel = new QLabel("场景");
     sceneLabel->setObjectName("fieldLabel");
     scenario_ = new QComboBox;
-    scenario_->addItem("连续超车 · 多车交替绕行");
-    scenario_->addItem("跟驰场景 · 单前车稳态");
-    scenario_->addItem("自由流 · 连续车流");
+    // 场景列表来自 Scenario 工厂（内核），界面不再自己罗列/维护场景名
+    for (int i = 0; i < Scenario::count(); ++i)
+        scenario_->addItem(QString::fromUtf8(Scenario::name(Scenario::byIndex(i))));
+    scenario_->setToolTip("场景布局由内核 Scenario 模块统一定义（道路环境组维护）");
     sceneRow->addWidget(sceneLabel);
     sceneRow->addWidget(scenario_, 1);
     runBody->addLayout(sceneRow);
@@ -312,6 +314,13 @@ void ControlPanel::restoreDefaults() {
 }
 
 int ControlPanel::scenarioIndex() const { return scenario_->currentIndex(); }
+
+// 由主窗口设定默认场景：只改显示，不触发 scenarioChanged（避免重建两次仿真）
+void ControlPanel::setScenarioIndex(int index) {
+    if (scenario_ == nullptr || index < 0 || index >= scenario_->count()) return;
+    const QSignalBlocker blocker(scenario_);
+    scenario_->setCurrentIndex(index);
+}
 
 void ControlPanel::setRunning(bool running) {
     btnStart_->setEnabled(!running);

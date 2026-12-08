@@ -23,6 +23,7 @@ public:
     void refresh(double simTime);     // 每个仿真步刷新表格与指标
     void setRunning(bool running);    // 更新开始/暂停按钮状态
     int scenarioIndex() const;        // 当前选择的场景编号
+    void setScenarioIndex(int index); // 由外部（主窗口）设定默认场景，不触发信号
 
 signals:
     void startRequested();
