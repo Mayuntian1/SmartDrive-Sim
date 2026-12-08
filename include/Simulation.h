@@ -5,6 +5,7 @@
 #include "IDM.h"
 #include "MOBIL.h"
 #include "IView.h"
+#include "Scenario.h"
 
 struct Event {
     double time = 0.0;
@@ -26,6 +27,8 @@ public:
     void seedScenario();                 // 初始演示场景（默认即场景A，便于联调切换）
     void seedLaneChangeTrigger();        // 场景A 主动换道：1 号道 → 0 号道
     void seedLaneChangeAbort();          // 场景B 放弃换道：两侧都插不进去
+    // 按场景类型一键生成（自由流 / 跟驰 / 强制换道 / 放弃换道）
+    void seedScenarioOf(ScenarioKind kind);
     void scheduleArrival(double t, int lane);
     void step(double t);                 // 推进一个时间步
     void run(IView& view, double duration);

@@ -20,19 +20,19 @@ void Simulation::seedScenario() {
 }
 
 // 场景A 主动换道（固定参数，车长按默认 4.5）
+// 场景布局定义集中在 Scenario 模块（环境组维护），此处仅作转发。
 void Simulation::seedLaneChangeTrigger() {
-    road.addVehicle(1, 10.0, 20.0, 25.0);   // ego
-    road.addVehicle(1, 60.0, 12.0, 14.0);   // 同车道慢前车，逼 ego 换道
-    road.addVehicle(0, 40.0, 22.0, 24.0);   // 左道前车
+    Scenario::seed(road, ScenarioKind::ForcedLaneChange);
 }
 
 // 场景B 放弃换道：两侧后车都在快速逼近，间隙不安全
 void Simulation::seedLaneChangeAbort() {
-    road.addVehicle(1, 30.0, 20.0, 25.0);   // ego
-    road.addVehicle(1, 70.0, 12.0, 14.0);   // 同车道慢前车
-    road.addVehicle(0, 15.0, 28.0, 30.0);   // 左道后车
-    road.addVehicle(0, 250.0, 22.0, 24.0);  // 左道前车
-    road.addVehicle(2, 5.0, 25.0, 28.0);    // 右道后车
+    Scenario::seed(road, ScenarioKind::AbortLaneChange);
+}
+
+// 按场景类型一键生成：自由流 / 跟驰 / 强制换道 / 放弃换道
+void Simulation::seedScenarioOf(ScenarioKind kind) {
+    Scenario::seed(road, kind);
 }
 
 void Simulation::step(double t) {
@@ -101,10 +101,8 @@ void Simulation::step(double t) {
     }
 
     // 5) 移除驶出道路的车辆（换道中会同时清掉两条车道索引）
-    for (int id : ids) {
-        Vehicle* v = road.get(id);
-        if (v != nullptr && v->rearX() > road.length) road.removeVehicle(id);
-    }
+    //    回收逻辑由 Road 提供（环境组维护），按 id 精确摘除，不会残留悬空 id
+    road.recycleOutOfBounds();
 
     road.rebuildLaneIndex();
 }
