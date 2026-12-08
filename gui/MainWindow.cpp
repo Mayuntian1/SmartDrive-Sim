@@ -100,7 +100,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     vhead->setSpacing(10);
     auto* vtitle = new QLabel("道路视图");
     vtitle->setObjectName("viewTitle");
-    auto* vhint = new QLabel("俯视 · 镜头跟随 ego · 顶部为 ego 遥测读数");
+    auto* vhint = new QLabel("2.5D 透视 · 后视视角 · 雷达环与路径箭头叠加");
     vhint->setObjectName("viewHint");
     vhead->addWidget(vtitle);
     vhead->addStretch(1);
@@ -151,60 +151,76 @@ void MainWindow::rebuildSimulation() {
 }
 
 // 场景构造：默认场景沿用内核 seedScenario()，另外两套在界面层用公开接口组装。
-// 密度按高速公路自由流下限取约 6 车/(km·车道)，同车道间距均 ≥160 m，
+// 密度按约 8–9 车/(km·车道) 取高速公路自由流状态，同车道初始间距 ≥100 m，
 // 远大于 IDM 期望间距（s0+vT ≈ 40 m），不会触发急刹或连环换道。
 // 后续任务4（道路组）给出场景工厂后，把这里替换成调用即可。
 void MainWindow::buildScenario() {
     Road& road = sim_->road;
-    if (scenario_ == 0) {
-        // 换道演示：内核种子（0–180 m 段）原样保留，只在 380 m 以外补车，
-        // 不影响 ego 早期的换道触发过程
-        sim_->seedScenario();
-        road.addVehicle(2, 380.0, 24.0, 25.0);
-        road.addVehicle(1, 400.0, 22.0, 23.0);
-        road.addVehicle(0, 430.0, 23.0, 24.0);
-        road.addVehicle(2, 560.0, 23.0, 24.0);
-        road.addVehicle(1, 580.0, 23.0, 24.0);
-        road.addVehicle(0, 620.0, 24.0, 25.0);
-        road.addVehicle(2, 740.0, 25.0, 26.0);
-        road.addVehicle(1, 750.0, 22.0, 23.0);
-        return;
-    }
-
     road.vehicles.clear();
     road.nextId = 0;
     road.rebuildLaneIndex();
 
+    if (scenario_ == 0) {
+        // 连续超车：ego 车道密集布置 7 辆慢车，超车道（车道0）保持空旷，
+        // ego 一次并入超车道后连续超越多辆慢车；车道2 为正常环境车流
+        road.addVehicle(1, 10.0, 20.0, 25.0);    // ego（id=0）
+        road.addVehicle(1, 60.0, 12.0, 12.0);
+        road.addVehicle(2, 100.0, 22.0, 22.0);
+        road.addVehicle(1, 135.0, 12.0, 12.0);
+        road.addVehicle(2, 170.0, 23.0, 23.0);
+        road.addVehicle(1, 210.0, 13.0, 13.0);
+        road.addVehicle(2, 250.0, 22.0, 22.0);
+        road.addVehicle(1, 285.0, 12.0, 12.0);
+        road.addVehicle(2, 320.0, 23.0, 23.0);
+        road.addVehicle(1, 360.0, 13.0, 13.0);
+        road.addVehicle(2, 400.0, 22.0, 22.0);
+        road.addVehicle(1, 450.0, 12.0, 12.0);
+        road.addVehicle(2, 490.0, 23.0, 23.0);
+        road.addVehicle(1, 550.0, 13.0, 13.0);
+        road.addVehicle(0, 760.0, 26.0, 26.0);
+        road.addVehicle(2, 640.0, 22.0, 22.0);
+        return;
+    }
+
     if (scenario_ == 1) {
-        // 跟驰：ego 所在车道只保留"慢前车"，保证长期稳态跟驰；
+        // 跟驰：ego 所在车道只保留"慢前车"，保证稳态跟驰；
         // 两侧车道补成连续车流，营造真实的相邻车道环境
         road.addVehicle(1, 10.0, 20.0, 26.0);   // ego（id=0）
         road.addVehicle(1, 70.0, 13.0, 13.0);   // 慢前车
-        road.addVehicle(0, 150.0, 24.0, 24.0);
-        road.addVehicle(2, 230.0, 22.0, 22.0);
-        road.addVehicle(0, 330.0, 24.0, 24.0);
-        road.addVehicle(2, 410.0, 22.0, 22.0);
-        road.addVehicle(0, 510.0, 24.0, 24.0);
-        road.addVehicle(2, 590.0, 22.0, 22.0);
-        road.addVehicle(0, 690.0, 24.0, 24.0);
-        road.addVehicle(2, 760.0, 22.0, 22.0);
+        road.addVehicle(0, 120.0, 24.0, 24.0);
+        road.addVehicle(2, 180.0, 22.0, 22.0);
+        road.addVehicle(0, 240.0, 24.0, 24.0);
+        road.addVehicle(2, 300.0, 22.0, 22.0);
+        road.addVehicle(0, 360.0, 24.0, 24.0);
+        road.addVehicle(2, 420.0, 22.0, 22.0);
+        road.addVehicle(0, 480.0, 24.0, 24.0);
+        road.addVehicle(2, 540.0, 22.0, 22.0);
+        road.addVehicle(0, 600.0, 24.0, 24.0);
+        road.addVehicle(2, 660.0, 22.0, 22.0);
+        road.addVehicle(0, 720.0, 24.0, 24.0);
+        road.addVehicle(2, 780.0, 22.0, 22.0);
     } else {
-        // 自由流：三车道各 5 车、间距 160 m 且错位排布，速度接近期望速度
-        road.addVehicle(1, 10.0, 24.0, 30.0);   // ego（id=0）
-        road.addVehicle(0, 60.0, 25.0, 25.0);
-        road.addVehicle(2, 120.0, 23.0, 23.0);
-        road.addVehicle(1, 170.0, 24.0, 24.0);
-        road.addVehicle(0, 220.0, 26.0, 26.0);
-        road.addVehicle(2, 280.0, 24.0, 24.0);
-        road.addVehicle(1, 330.0, 25.0, 25.0);
-        road.addVehicle(0, 380.0, 25.0, 25.0);
-        road.addVehicle(2, 440.0, 23.0, 23.0);
-        road.addVehicle(1, 490.0, 24.0, 24.0);
-        road.addVehicle(0, 540.0, 26.0, 26.0);
-        road.addVehicle(2, 600.0, 24.0, 24.0);
-        road.addVehicle(1, 650.0, 25.0, 25.0);
-        road.addVehicle(0, 700.0, 25.0, 25.0);
-        road.addVehicle(2, 760.0, 24.0, 24.0);
+        // 自由流：三车道错位排布，间距 100–130 m，速度接近期望速度
+        road.addVehicle(1, 10.0, 24.0, 30.0);    // ego（id=0）
+        road.addVehicle(0, 50.0, 25.0, 25.0);
+        road.addVehicle(2, 90.0, 23.0, 23.0);
+        road.addVehicle(1, 120.0, 24.0, 24.0);
+        road.addVehicle(0, 180.0, 26.0, 26.0);
+        road.addVehicle(2, 220.0, 24.0, 24.0);
+        road.addVehicle(1, 230.0, 25.0, 25.0);
+        road.addVehicle(0, 310.0, 25.0, 25.0);
+        road.addVehicle(2, 350.0, 23.0, 23.0);
+        road.addVehicle(1, 340.0, 24.0, 24.0);
+        road.addVehicle(0, 440.0, 26.0, 26.0);
+        road.addVehicle(2, 480.0, 24.0, 24.0);
+        road.addVehicle(1, 450.0, 25.0, 25.0);
+        road.addVehicle(0, 570.0, 25.0, 25.0);
+        road.addVehicle(2, 610.0, 23.0, 23.0);
+        road.addVehicle(1, 560.0, 24.0, 24.0);
+        road.addVehicle(0, 700.0, 26.0, 26.0);
+        road.addVehicle(2, 740.0, 24.0, 24.0);
+        road.addVehicle(1, 670.0, 25.0, 25.0);
+        road.addVehicle(1, 780.0, 24.0, 24.0);
     }
 }
 
