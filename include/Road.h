@@ -19,10 +19,11 @@ public:
     Vehicle* get(int id);
     const Vehicle* get(int id) const;
 
-    Vehicle* leaderInLane(int lane, double x);   // 同车道前车
-    Vehicle* followerInLane(int lane, double x); // 同车道后车
-    const Vehicle* leaderInLane(int lane, double x) const;
-    const Vehicle* followerInLane(int lane, double x) const;
+    // excludeId：影子索引上线后，查询可能命中自己在相邻车道的影子条目，显式按 id 排除
+    Vehicle* leaderInLane(int lane, double x, int excludeId = -1);   // 同车道前车
+    Vehicle* followerInLane(int lane, double x, int excludeId = -1); // 同车道后车
+    const Vehicle* leaderInLane(int lane, double x, int excludeId = -1) const;
+    const Vehicle* followerInLane(int lane, double x, int excludeId = -1) const;
     Vehicle* leader(const Vehicle& ego);
     Vehicle* follower(const Vehicle& ego);
 
