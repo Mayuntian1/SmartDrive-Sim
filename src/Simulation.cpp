@@ -70,7 +70,7 @@ void Simulation::step(double t) {
         // 避免 2 秒影子期内只盯原车道慢前车而与目标车道前车重叠
         if (v->lcState == LaneChangeState::Changing &&
             v->targetLane >= 0 &&
-            v->targetLane < static_cast<int>(road.lanes.size()) &&
+            v->targetLane < road.laneCount() &&
             v->targetLane != v->lane) {
             const Vehicle* tLead = road.leaderInLane(v->targetLane, v->x, id);
             if (tLead != nullptr && (lead == nullptr || tLead->x < lead->x))
