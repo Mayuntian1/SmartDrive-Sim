@@ -29,6 +29,12 @@ target_link_libraries(SmartDriveSim PRIVATE smartdrive_core)
 set_target_properties(SmartDriveSim PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
+# ---- 单元测试（零第三方依赖，assert 风格）----
+enable_testing()
+add_executable(smartdrive_tests tests/test_main.cpp)
+target_link_libraries(smartdrive_tests PRIVATE smartdrive_core)
+add_test(NAME smartdrive_tests COMMAND smartdrive_tests)
+
 # ---- 可选 Qt6 图形界面 ----
 if (ENABLE_QT_GUI)
     find_package(Qt6 COMPONENTS Widgets REQUIRED)
