@@ -19,7 +19,7 @@ void ConsoleView::render(const Road& road, double time, int step) {
 
     for (const auto& kv : road.vehicles) {
         const Vehicle& v = kv.second;
-        const Vehicle* lead = road.leaderInLane(v.lane, v.x);
+        const Vehicle* lead = road.leaderInLane(v.lane, v.x, v.id);
         double gap = lead ? (lead->rearX() - v.x) : -1.0;
         if (csv_.is_open()) {
             csv_ << std::fixed << std::setprecision(3)
