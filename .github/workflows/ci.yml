@@ -22,31 +22,37 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 配置（VS2022 x64，开启测试目标）
+      # 用 vswhere 定位 MSVC 并注入编译环境，比 CMake 的 VS 生成器更可靠
+      - name: 加载 MSVC 环境
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: 配置（Ninja + Release，开启测试目标）
         run: >
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DENABLE_ENV_TESTS=ON -DENABLE_MOBIL_TEST=ON
 
       - name: 编译 Release
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --parallel
 
       - name: 环境模块单测（Road/Lane/Scenario）
-        run: .\build\Release\env_tests_module.exe
+        run: .\build\env_tests_module.exe
 
       - name: 场景行为验证（4 套场景）
-        run: .\build\Release\env_tests_behavior.exe
+        run: .\build\env_tests_behavior.exe
 
       - name: MOBIL 自测（4 组）
-        run: .\build\Release\mobil_selftest.exe
+        run: .\build\mobil_selftest.exe
 
       - name: 控制台冒烟（跑一遍并写出 trajectory.csv）
-        run: .\build\Release\SmartDriveSim.exe
+        run: .\build\SmartDriveSim.exe
 
       - name: 上传控制台产物
         uses: actions/upload-artifact@v4
         with:
           name: SmartDriveSim-win64
-          path: build/Release/SmartDriveSim.exe
+          path: build/SmartDriveSim.exe
           if-no-files-found: error
 
   # ------------------------------------------------------------------ Linux
@@ -92,18 +98,23 @@ jobs:
           arch: win64_msvc2022_64
           cache: true
 
-      - name: 配置（ENABLE_QT_GUI=ON）
+      - name: 加载 MSVC 环境
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: 配置（Ninja + ENABLE_QT_GUI=ON）
         run: >
-          cmake -S . -B build-qt -G "Visual Studio 17 2022" -A x64
+          cmake -S . -B build-qt -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DENABLE_QT_GUI=ON
           -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
 
       - name: 编译 GUI
-        run: cmake --build build-qt --config Release --parallel
+        run: cmake --build build-qt --parallel
 
       - name: 上传 Qt 产物
         uses: actions/upload-artifact@v4
         with:
           name: SmartDriveSimQt-win64
-          path: build-qt/gui/Release/SmartDriveSimQt.exe
+          path: build-qt/gui/SmartDriveSimQt.exe
           if-no-files-found: error

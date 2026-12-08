@@ -25,21 +25,26 @@ jobs:
           arch: win64_msvc2022_64
           cache: true
 
+      - name: 加载 MSVC 环境
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       - name: 配置（console + Qt GUI）
         run: >
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DENABLE_QT_GUI=ON
           -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
 
       - name: 编译 Release
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --parallel
 
       - name: 组装发布目录并补齐 Qt 运行库
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item build\Release\SmartDriveSim.exe dist\
-          Copy-Item build\gui\Release\SmartDriveSimQt.exe dist\
+          Copy-Item build\SmartDriveSim.exe dist\
+          Copy-Item build\gui\SmartDriveSimQt.exe dist\
           windeployqt --release --no-translations dist\SmartDriveSimQt.exe
 
       - name: 打 zip 包
