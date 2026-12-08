@@ -19,6 +19,11 @@ int main() {
     Simulation sim(800.0, 3, 3.5);
     sim.seedScenario();
 
+    // 到达事件演示：周期从道路起点驶入车辆，验证 step 第①步的「到达事件」（最小时间堆）
+    // 与同位置 nextafter 处理（不同车道/同一时刻到车互不覆盖）
+    for (double t = 5.0; t < 120.0; t += 6.0)
+        sim.scheduleArrival(t, static_cast<int>(t / 6.0) % 3);
+
     ConsoleView view("data/trajectory.csv");
     sim.run(view, 120.0);
     view.close();
