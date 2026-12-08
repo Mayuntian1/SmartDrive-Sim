@@ -1,5 +1,8 @@
 # SmartDrive-Sim 智能汽车行为决策仿真系统
 
+[![CI](https://github.com/wangyong-mail/SmartDrive-Sim/actions/workflows/ci.yml/badge.svg)](https://github.com/wangyong-mail/SmartDrive-Sim/actions/workflows/ci.yml)
+[![Release](https://github.com/wangyong-mail/SmartDrive-Sim/actions/workflows/release.yml/badge.svg)](https://github.com/wangyong-mail/SmartDrive-Sim/actions/workflows/release.yml)
+
 > 数据结构与算法综合实验 · 综合型题目 19：**智能体行为模拟——智能汽车**
 > 设计单一智能车的行为决策规则与道路环境，实现**跟驰（IDM）**与**换道（MOBIL）**行为的模拟。
 
