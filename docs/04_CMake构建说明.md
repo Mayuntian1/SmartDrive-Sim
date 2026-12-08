@@ -286,8 +286,7 @@ cmake --build build-qt --config Release
 
    换成 Ninja 后 CMake 不再解析 VS 工程，编译器识别正常，产物在 `build-qt\SmartDriveSim.exe` 与 `build-qt\gui\SmartDriveSimQt.exe`。
 
-9. **`SmartDriveSimQt.exe` 双击没反应 / 退出码 `0xC0000135`（找不到 DLL）？**
-   缺运行期 DLL。仅把 `D:\Qt\6.8.3\msvc2022_64\bin` 加进 `PATH` **不够**，Qt6Gui 还依赖 `d3dcompiler_47.dll` 等文件。标准做法是用 windeployqt 把依赖拷到 exe 旁边：
+9. **`SmartDriveSimQt.exe` 双击没反应 / 退出码 `0xC0000135`（找不到 DLL）？**   缺运行期 DLL。仅把 `D:\Qt\6.8.3\msvc2022_64\bin` 加进 `PATH` **不够**，Qt6Gui 还依赖 `d3dcompiler_47.dll` 等文件。标准做法是用 windeployqt 把依赖拷到 exe 旁边：
 
    ```powershell
    D:\Qt\6.8.3\msvc2022_64\bin\windeployqt.exe --release --no-translations build-qt\gui\SmartDriveSimQt.exe
@@ -295,6 +294,18 @@ cmake --build build-qt --config Release
    ```
 
    部署后 exe 目录会多出 `Qt6*.dll`、`platforms\qwindows.dll`、`styles\`、`D3Dcompiler_47.dll` 等；这些都在 `build-qt/` 下，已被 `.gitignore` 忽略，不提交。
+
+10. **怎么跑 `tests_env/` 里的环境模块测试？**
+    走 CMake 的一个可选开关（对应原 `tools/run_env_tests.sh`，脚本已移出仓库）：
+
+    ```powershell
+    cmake -S . -B build -DENABLE_ENV_TESTS=ON
+    cmake --build build --config Release
+    .\build\Release\env_tests_module.exe      # 车道/道路/场景模块单测
+    .\build\Release\env_tests_behavior.exe    # 四套场景的行为验证
+    ```
+
+    不带 `-DENABLE_ENV_TESTS=ON` 时这两个目标不会生成，默认构建完全不受影响。
 
 ---
 

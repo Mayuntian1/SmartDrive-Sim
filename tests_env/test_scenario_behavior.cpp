@@ -3,9 +3,12 @@
 //   自由流   —— ego 保持原车道、速度趋于期望速度、无前车约束
 //   跟驰     —— ego 保持原车道、速度被前车压低、间距收敛
 //   强制换道 —— ego 换到左侧车道(0)
-//   放弃换道 —— ego 保持原车道、不换道
+//   放弃换道 —— 初始间隙不足：ego 在 t=0 决策放弃换道
+//              （只保证初始决策，之后间隙张开仍会换道，见 Scenario.cpp 的语义说明）
 //
-// 运行： bash tools/run_env_tests.sh   （由 tests_env 内的用例驱动）
+// 运行：cmake -S . -B build -DENABLE_ENV_TESTS=ON
+//       cmake --build build --config Release
+//       build\Release\env_tests_behavior.exe
 #include <cmath>
 #include <cstdio>
 #include <string>

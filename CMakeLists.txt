@@ -3,6 +3,8 @@ project(SmartDrive_Sim LANGUAGES CXX)
 
 # 可选：构建 Qt6 Widgets 图形界面（默认关闭，保证核心零第三方依赖、可独立编译）
 option(ENABLE_QT_GUI "Build the Qt6 Widgets graphical interface" OFF)
+# 可选：构建环境模块（Road/Lane/Scenario）的测试可执行程序（默认关闭）
+option(ENABLE_ENV_TESTS "Build the environment module tests (tests_env)" OFF)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,4 +35,17 @@ set_target_properties(SmartDriveSim PROPERTIES
 if (ENABLE_QT_GUI)
     find_package(Qt6 COMPONENTS Widgets REQUIRED)
     add_subdirectory(gui)
+endif ()
+
+# ---- 可选：环境模块测试（tests_env/）----
+# 原先靠作者本机的 bash 脚本编译（脚本已移出仓库），改为标准 CMake 目标，任何机器都能跑：
+#   cmake -S . -B build -DENABLE_ENV_TESTS=ON
+#   cmake --build build --config Release
+#   build\Release\env_tests_module.exe / env_tests_behavior.exe
+if (ENABLE_ENV_TESTS)
+    add_executable(env_tests_module tests_env/test_env_module.cpp)
+    target_link_libraries(env_tests_module PRIVATE smartdrive_core)
+
+    add_executable(env_tests_behavior tests_env/test_scenario_behavior.cpp)
+    target_link_libraries(env_tests_behavior PRIVATE smartdrive_core)
 endif ()
