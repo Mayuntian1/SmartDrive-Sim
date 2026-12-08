@@ -781,7 +781,7 @@ void RoadView::paintEvent(QPaintEvent*) {
 
         QVector<Chip> chips;
         if (ego) {
-            const Vehicle* lead = road_->leaderInLane(ego->lane, ego->x);
+            const Vehicle* lead = road_->leaderInLane(ego->lane, ego->x, ego->id);
             const double gap = lead ? lead->rearX() - ego->x : -1.0;
             chips.push_back({"车速", QString::number(ego->v, 'f', 1) + " m/s",
                              theme::kAccent});

@@ -341,7 +341,7 @@ void ControlPanel::refresh(double simTime) {
     int r = 0;
     for (int id : ids) {
         const Vehicle& v = sim_->road.vehicles.at(id);
-        const Vehicle* lead = sim_->road.leaderInLane(v.lane, v.x);
+        const Vehicle* lead = sim_->road.leaderInLane(v.lane, v.x, v.id);
         const double gap = lead ? lead->rearX() - v.x : -1.0;
         speedSum += v.v;
 
