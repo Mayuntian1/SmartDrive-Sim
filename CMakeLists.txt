@@ -45,6 +45,16 @@ add_executable(smartdrive_csvcheck tests/validate_csv.cpp)
 add_test(NAME smartdrive_csv COMMAND smartdrive_csvcheck "${CMAKE_SOURCE_DIR}/data/trajectory.csv")
 set_tests_properties(smartdrive_csv PROPERTIES SKIP_RETURN_CODE 2)
 
+# ---- 轨迹独立审计（不链接 smartdrive_core，只按物理关系反算，D3 集成回归）----
+add_executable(smartdrive_audit tests/audit_trajectory.cpp)
+add_test(NAME smartdrive_audit COMMAND smartdrive_audit "${CMAKE_SOURCE_DIR}/data/trajectory.csv")
+set_tests_properties(smartdrive_audit PROPERTIES SKIP_RETURN_CODE 2)
+
+# ---- 长时程集成回归：5 个场景 + 到达事件各跑 120 s，逐帧检查系统级不变量 ----
+add_executable(smartdrive_integration tests/integration_long_run.cpp)
+target_link_libraries(smartdrive_integration PRIVATE smartdrive_core)
+add_test(NAME smartdrive_integration COMMAND smartdrive_integration)
+
 # ---- 可选 Qt6 图形界面 ----
 if (ENABLE_QT_GUI)
     find_package(Qt6 COMPONENTS Widgets REQUIRED)
