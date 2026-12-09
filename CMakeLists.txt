@@ -33,6 +33,18 @@ target_link_libraries(SmartDriveSim PRIVATE smartdrive_core)
 set_target_properties(SmartDriveSim PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
+# ---- 单元测试（零第三方依赖，assert 风格）----
+enable_testing()
+add_executable(smartdrive_tests tests/test_main.cpp)
+target_link_libraries(smartdrive_tests PRIVATE smartdrive_core)
+add_test(NAME smartdrive_tests COMMAND smartdrive_tests)
+
+# ---- 轨迹 CSV 校验（需先运行 SmartDriveSim 生成 data/trajectory.csv）----
+# 文件不存在时校验器返回 2，ctest 记为 Skipped，不阻塞其他测试
+add_executable(smartdrive_csvcheck tests/validate_csv.cpp)
+add_test(NAME smartdrive_csv COMMAND smartdrive_csvcheck "${CMAKE_SOURCE_DIR}/data/trajectory.csv")
+set_tests_properties(smartdrive_csv PROPERTIES SKIP_RETURN_CODE 2)
+
 # ---- 可选 Qt6 图形界面 ----
 if (ENABLE_QT_GUI)
     find_package(Qt6 COMPONENTS Widgets REQUIRED)
@@ -50,6 +62,10 @@ if (ENABLE_ENV_TESTS)
 
     add_executable(env_tests_behavior tests_env/test_scenario_behavior.cpp)
     target_link_libraries(env_tests_behavior PRIVATE smartdrive_core)
+
+    # 纳入 ctest：验证“一键运行全部测试”的验收项，不必逐个敲 exe
+    add_test(NAME env_tests_module COMMAND env_tests_module)
+    add_test(NAME env_tests_behavior COMMAND env_tests_behavior)
 endif ()
 
 # ---- 可选：MOBIL 自测（tests/mobil_selftest.cpp）----
@@ -57,4 +73,5 @@ endif ()
 if (ENABLE_MOBIL_TEST)
     add_executable(mobil_selftest tests/mobil_selftest.cpp)
     target_link_libraries(mobil_selftest PRIVATE smartdrive_core)
+    add_test(NAME mobil_selftest COMMAND mobil_selftest)
 endif ()
