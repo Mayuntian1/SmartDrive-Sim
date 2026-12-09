@@ -5,6 +5,9 @@
 namespace {
 // 换道完成后的冷却时长（秒）：冷却期内 MOBIL 不再决策换道，防止两车道间来回抖动
 constexpr double kLaneChangeCooldown = 3.0;
+// 到达事件入口被占用时的重试策略（#012）：顺延 1 秒再试，最多 3 次，仍占用则丢弃并计数
+constexpr double kArrivalRetryDelay = 1.0;
+constexpr int kMaxArrivalRetries = 3;
 }  // namespace
 
 Simulation::Simulation(double roadLen, int laneCount, double laneWidth)
@@ -36,10 +39,25 @@ void Simulation::seedScenarioOf(ScenarioKind kind) {
 }
 
 void Simulation::step(double t) {
-    // 1) 处理到期的到达事件（优先队列）；同位置连发多车由 Lane::insertUnique 保证不丢车
+    // 1) 处理到期的到达事件（优先队列）
+    //    入口区（x < 车长 + 静止间距）已被占用时不能直接放车，否则两车车身会物理重叠
+    //    （#012：同刻同车道到达曾产生 gap=-3.99、后车 -12 m/s² 急刹）。此处把事件顺延重试。
     while (!events.empty() && events.top().time <= t + 1e-9) {
         Event e = events.top();
         events.pop();
+
+        const Vehicle* head = road.leaderInLane(e.lane, -1.0);   // 该车道最靠近起点的一辆
+        const double entryClearance = Vehicle().length + idmParams.s0;
+        if (head != nullptr && head->x < entryClearance) {
+            if (e.retries >= kMaxArrivalRetries) {
+                ++blockedArrivals_;   // 排队入口始终被占：放弃这次到达并计数，不制造重叠
+                continue;
+            }
+            e.retries += 1;
+            e.time = t + kArrivalRetryDelay;
+            events.push(e);
+            continue;
+        }
         road.addVehicle(e.lane, 0.0, 20.0, 24.0);
     }
 
