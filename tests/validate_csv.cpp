@@ -18,6 +18,12 @@ namespace {
 const char* kHeader = "time,step,id,lane,x,v,a,gap,lcState";
 const int kMaxErrors = 20;   // 最多打印 20 条，避免刷屏
 
+// 状态机的合法取值（与 Types.h 的 LaneChangeState 一致）
+bool isKnownState(const std::string& s) {
+    return s == "Keep" || s == "WantLeft" || s == "WantRight" || s == "Changing" ||
+           s == "Abort";
+}
+
 struct Row {
     double time = 0.0;
     int step = 0;
@@ -100,6 +106,7 @@ int main(int argc, char** argv) {
     double prevTime = -1.0;
     std::map<int, int> lastLane;                 // id -> 上一条记录的 lane
     std::map<int, std::string> lastState;        // id -> 上一条记录的状态
+    std::map<int, double> lastChange;            // id -> 上一次换道落地时刻（冷却校验）
     std::set<std::pair<int, int>> seenStepId;    // (step, id) 去重
     std::map<std::pair<int, int>, std::vector<Row>> laneRows;  // (step, lane) -> 该步该车道所有车
 
@@ -145,10 +152,21 @@ int main(int argc, char** argv) {
             report(lineNo, "duplicate row for id " + std::to_string(r.id) +
                                " at step " + std::to_string(r.step));
         }
-        // 规则 7：lane 变化前一条记录必须处于 Changing（换道状态机自洽）
+        // 规则 7：状态机取值合法，且 lane 变化前一条记录必须处于 Changing
+        if (!isKnownState(r.state)) report(lineNo, "unknown lcState " + r.state);
+
         auto it = lastLane.find(r.id);
-        if (it != lastLane.end() && it->second != r.lane && lastState[r.id] != "Changing") {
-            report(lineNo, "lane changed without Changing state (id " + std::to_string(r.id) + ")");
+        if (it != lastLane.end() && it->second != r.lane) {
+            if (lastState[r.id] != "Changing") {
+                report(lineNo, "lane changed without Changing state (id " +
+                                   std::to_string(r.id) + ")");
+            }
+            // 规则 8：换道落地后冷却 3 s，同一辆车两次换道不得过于密集
+            auto ct = lastChange.find(r.id);
+            if (ct != lastChange.end() && r.time - ct->second < 3.0 - 1e-6) {
+                report(lineNo, "lane change within cooldown (id " + std::to_string(r.id) + ")");
+            }
+            lastChange[r.id] = r.time;
         }
         lastLane[r.id] = r.lane;
         lastState[r.id] = r.state;
@@ -156,7 +174,7 @@ int main(int argc, char** argv) {
         laneRows[{r.step, r.lane}].push_back(r);
     }
 
-    // 规则 8：同一步同一车道内车体不许重叠（车长 4.5 m，留 0.5 m 余量）
+    // 规则 9：同一步同一车道内车体不许重叠（车长 4.5 m，留 0.5 m 余量）
     for (auto& kv : laneRows) {
         std::vector<Row>& v = kv.second;
         for (std::size_t i = 1; i < v.size(); ++i) {          // 插入排序，行数很少

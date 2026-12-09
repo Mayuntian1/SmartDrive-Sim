@@ -62,6 +62,10 @@ if (ENABLE_ENV_TESTS)
 
     add_executable(env_tests_behavior tests_env/test_scenario_behavior.cpp)
     target_link_libraries(env_tests_behavior PRIVATE smartdrive_core)
+
+    # 纳入 ctest：验证“一键运行全部测试”的验收项，不必逐个敲 exe
+    add_test(NAME env_tests_module COMMAND env_tests_module)
+    add_test(NAME env_tests_behavior COMMAND env_tests_behavior)
 endif ()
 
 # ---- 可选：MOBIL 自测（tests/mobil_selftest.cpp）----
@@ -69,4 +73,5 @@ endif ()
 if (ENABLE_MOBIL_TEST)
     add_executable(mobil_selftest tests/mobil_selftest.cpp)
     target_link_libraries(mobil_selftest PRIVATE smartdrive_core)
+    add_test(NAME mobil_selftest COMMAND mobil_selftest)
 endif ()
