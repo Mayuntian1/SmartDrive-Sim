@@ -1,0 +1,61 @@
+name: Release
+
+# 触发：推送 v* 标签（如 v1.0.0），或手动运行
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # 创建 Release、上传产物需要写权限
+
+jobs:
+  windows-package:
+    name: Windows · 打包并发布
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Qt 6.8.3（MSVC2022 x64）
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: 加载 MSVC 环境
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: 配置（console + Qt GUI）
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DENABLE_QT_GUI=ON
+          -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+
+      - name: 编译 Release
+        run: cmake --build build --parallel
+
+      - name: 组装发布目录并补齐 Qt 运行库
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item build\SmartDriveSim.exe dist\
+          Copy-Item build\gui\SmartDriveSimQt.exe dist\
+          windeployqt --release --no-translations dist\SmartDriveSimQt.exe
+
+      - name: 打 zip 包
+        shell: pwsh
+        run: Compress-Archive -Path dist\* -DestinationPath SmartDrive-Sim-win64.zip -Force
+
+      - name: 创建 Release 并上传产物
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            SmartDrive-Sim-win64.zip
+            dist/SmartDriveSim.exe
+          generate_release_notes: true
+          fail_on_unmatched_files: true

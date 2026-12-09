@@ -8,7 +8,8 @@ set(GUI_SOURCES
     main.cpp
     MainWindow.cpp
     RoadView.cpp
-    ControlPanel.cpp)
+    ControlPanel.cpp
+    Theme.cpp)
 
 add_executable(SmartDriveSimQt ${GUI_SOURCES})
 target_link_libraries(SmartDriveSimQt PRIVATE smartdrive_core Qt6::Widgets)

@@ -18,6 +18,8 @@ public:
     LaneChangeState lcState = LaneChangeState::Keep;
     int targetLane = 0;
     double lcProgress = 0.0;      // 换道进度 0..1
+    double lcCooldown = 0.0;      // 换道冷却剩余时间（秒）；>0 时 MOBIL 不允许再次决策换道
+    bool isEgo = false;           // 是否为智能车（ego）：场景生成时由 addVehicle 后标记
 
     Vehicle() = default;
     Vehicle(int id_, int lane_, double x_, double v_, double v0_);
