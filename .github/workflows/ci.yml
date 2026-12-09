@@ -36,19 +36,14 @@ jobs:
       - name: 编译 Release
         run: cmake --build build --parallel
 
-      - name: 环境模块单测（Road/Lane/Scenario）
-        run: .\build\env_tests_module.exe
-
-      - name: 场景行为验证（4 套场景）
-        run: .\build\env_tests_behavior.exe
-
-      - name: MOBIL 自测（4 组）
-        run: .\build\mobil_selftest.exe
-
-      - name: 控制台冒烟（跑一遍并写出 trajectory.csv）
+      - name: 控制台冒烟（生成 data/trajectory.csv，供 CSV 校验与审计用）
         env:
           SMARTDRIVE_NO_PAUSE: '1'   # 防止 CI 里等待"按回车键退出"
         run: .\build\SmartDriveSim.exe
+
+      - name: 运行全部测试（ctest）
+        # 涵盖：13 个单测 / 场景行为 / CSV 校验 / 独立审计 / 长时程回归 / MOBIL 自测
+        run: ctest --test-dir build --output-on-failure
 
       - name: 上传控制台产物
         uses: actions/upload-artifact@v4
@@ -73,19 +68,13 @@ jobs:
       - name: 编译
         run: cmake --build build --parallel
 
-      - name: 环境模块单测（Road/Lane/Scenario）
-        run: ./build/env_tests_module
-
-      - name: 场景行为验证（4 套场景）
-        run: ./build/env_tests_behavior
-
-      - name: MOBIL 自测（4 组）
-        run: ./build/mobil_selftest
-
-      - name: 控制台冒烟（跑一遍并写出 trajectory.csv）
+      - name: 控制台冒烟（生成 data/trajectory.csv，供 CSV 校验与审计用）
         env:
           SMARTDRIVE_NO_PAUSE: '1'
         run: ./build/SmartDriveSim
+
+      - name: 运行全部测试（ctest）
+        run: ctest --test-dir build --output-on-failure
 
   # -------------------------------------------------------------- Qt6 GUI
   windows-qt:

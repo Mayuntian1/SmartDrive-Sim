@@ -244,13 +244,39 @@ static void testArrivalEvents() {
     sim.step(0.4);
     CHECK(sim.road.vehicles.size() == 3u);
 
-    // 同一时刻同一车道两辆车：靠 Lane::insertUnique 的微偏移保证两辆都在
+    // 同一时刻同一车道两辆车：入口区（x < 车长 + s0）被占时必须顺延，不能叠在一起
+    //  —— #012 修复后的契约：第二辆顺延 1 s 再驶入，两车不重叠
     sim.scheduleArrival(0.6, 1);
     sim.scheduleArrival(0.6, 1);
     sim.step(0.6);
+    CHECK(sim.road.vehicles.size() == 3u);      // 入口仍被 0.4 s 那辆占着，两辆都顺延
+    CHECK(sim.road.lanes[1].size() == 1u);
+
+    // 顺延 1.0 s 重试（0.6 + 1.0 = 1.6）：入口空了，第一辆驶入
+    for (int i = 1; i <= 5; ++i) sim.step(0.6 + i * 0.2);
+    CHECK(sim.road.vehicles.size() == 4u);
+    CHECK(sim.road.lanes[1].size() == 2u);
+
+    // 第二辆再顺延一次（1.6 + 1.0 = 2.6）后才驶入
+    for (int i = 1; i <= 5; ++i) sim.step(1.6 + i * 0.2);
     CHECK(sim.road.vehicles.size() == 5u);
-    CHECK(sim.road.lanes[1].size() == 3u);      // 0.4 s 进 1 辆 + 0.6 s 进 2 辆
+    CHECK(sim.road.lanes[1].size() == 3u);
     CHECK(sim.road.verifyIndexConsistency());
+
+    // 车道内相邻两车：前车车尾必须在自己车头之前（间距 > 0，即无物理重叠）
+    for (const auto& kv : sim.road.lanes) {
+        const auto& byX = kv.vehiclesByX;
+        for (auto it = byX.begin(); it != byX.end(); ++it) {
+            auto next = std::next(it);
+            if (next == byX.end()) break;
+            const Vehicle* follower = sim.road.get(it->second);
+            const Vehicle* leader = sim.road.get(next->second);
+            CHECK(follower != nullptr && leader != nullptr);
+            if (follower != nullptr && leader != nullptr) {
+                CHECK(leader->rearX() > follower->x);
+            }
+        }
+    }
 }
 
 // ---------------- 用例 12：换道过程中的影子索引与落地 ----------------

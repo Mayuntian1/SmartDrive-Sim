@@ -11,6 +11,7 @@ struct Event {
     double time = 0.0;
     int type = 0;     // 0=车辆到达
     int lane = 0;
+    int retries = 0;  // 入口被占用导致顺延的次数（#012 防护）
     bool operator>(const Event& o) const { return time > o.time; }
 };
 
@@ -32,4 +33,10 @@ public:
     void scheduleArrival(double t, int lane);
     void step(double t);                 // 推进一个时间步
     void run(IView& view, double duration);
+
+    // 因入口被占用、重试耗尽而放弃的到达次数（正常应保持 0；#012 回归用）
+    int blockedArrivals() const { return blockedArrivals_; }
+
+private:
+    int blockedArrivals_ = 0;
 };
