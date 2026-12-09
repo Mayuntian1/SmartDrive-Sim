@@ -68,7 +68,9 @@ std::vector<std::string> split(const std::string& s) {
 
 bool parseRow(const std::string& line, Row& r) {
     std::vector<std::string> f = split(line);
-    if (f.size() != 9) return false;
+    // #016 起表头追加了 targetLane/desiredSpeed/lcProgress/y，这里只要求
+    // 至多 13 列、至少 9 列；A1–A7 只用前 9 列的物理量。
+    if (f.size() < 9 || f.size() > 13) return false;
     try {
         r.time = std::stod(f[0]);
         r.step = std::stoi(f[1]);
@@ -107,7 +109,9 @@ int main(int argc, char** argv) {
         return 2;
     }
     if (!line.empty() && line.back() == '\r') line.pop_back();
-    if (line != "time,step,id,lane,x,v,a,gap,lcState") {
+    // 只要求表头前 9 列与既有约定一致；#016 起允许在后面追加列
+    const std::string kBaseHeader = "time,step,id,lane,x,v,a,gap,lcState";
+    if (line.compare(0, kBaseHeader.size(), kBaseHeader) != 0) {
         std::cout << "表头不符: " << line << "\n";
         return 2;
     }

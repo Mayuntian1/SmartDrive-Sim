@@ -8,7 +8,9 @@ ConsoleView::ConsoleView(const std::string& csvPath) {
 
 void ConsoleView::render(const Road& road, double time, int step) {
     if (csv_.is_open() && !headerWritten_) {
-        csv_ << "time,step,id,lane,x,v,a,gap,lcState\n";
+        // #016：末尾追加 4 列，使外部可审计换道决策与横向轨迹
+        csv_ << "time,step,id,lane,x,v,a,gap,lcState,"
+                "targetLane,desiredSpeed,lcProgress,y\n";
         headerWritten_ = true;
     }
 
@@ -21,11 +23,15 @@ void ConsoleView::render(const Road& road, double time, int step) {
         const Vehicle& v = kv.second;
         const Vehicle* lead = road.leaderInLane(v.lane, v.x, v.id);
         double gap = lead ? (lead->rearX() - v.x) : -1.0;
+        // Keep 状态没有"目标车道"，此时按当前车道输出，避免写出过期的 targetLane
+        const int targetLane =
+            (v.lcState == LaneChangeState::Changing) ? v.targetLane : v.lane;
         if (csv_.is_open()) {
             csv_ << std::fixed << std::setprecision(3)
                  << time << "," << step << "," << v.id << "," << v.lane << ","
                  << v.x << "," << v.v << "," << v.a << "," << gap << ","
-                 << v.stateTag() << "\n";
+                 << v.stateTag() << "," << targetLane << "," << v.desiredSpeed << ","
+                 << v.lcProgress << "," << v.y << "\n";
         }
     }
 }

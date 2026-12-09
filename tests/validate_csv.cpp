@@ -15,7 +15,8 @@
 
 namespace {
 
-const char* kHeader = "time,step,id,lane,x,v,a,gap,lcState";
+const char* kHeader =
+    "time,step,id,lane,x,v,a,gap,lcState,targetLane,desiredSpeed,lcProgress,y";
 const int kMaxErrors = 20;   // 最多打印 20 条，避免刷屏
 
 // 状态机的合法取值（与 Types.h 的 LaneChangeState 一致）
@@ -34,6 +35,11 @@ struct Row {
     double a = 0.0;
     double gap = 0.0;
     std::string state;
+    // #016 追加的 4 列
+    int targetLane = -1;
+    double desiredSpeed = 0.0;
+    double lcProgress = 0.0;
+    double y = 0.0;
 };
 
 int g_errors = 0;
@@ -116,15 +122,17 @@ int main(int argc, char** argv) {
         if (line.empty()) continue;
 
         std::vector<std::string> f = split(line);
-        if (f.size() != 9) {
-            report(lineNo, "expected 9 fields, got " + std::to_string(f.size()));
+        if (f.size() != 13) {
+            report(lineNo, "expected 13 fields, got " + std::to_string(f.size()));
             continue;
         }
 
         Row r;
         const bool ok = toDouble(f[0], r.time) && toInt(f[1], r.step) && toInt(f[2], r.id) &&
                         toInt(f[3], r.lane) && toDouble(f[4], r.x) && toDouble(f[5], r.v) &&
-                        toDouble(f[6], r.a) && toDouble(f[7], r.gap);
+                        toDouble(f[6], r.a) && toDouble(f[7], r.gap) &&
+                        toInt(f[9], r.targetLane) && toDouble(f[10], r.desiredSpeed) &&
+                        toDouble(f[11], r.lcProgress) && toDouble(f[12], r.y);
         r.state = f[8];
         if (!ok) {
             report(lineNo, "non-numeric field: " + line);
@@ -154,6 +162,19 @@ int main(int argc, char** argv) {
         }
         // 规则 7：状态机取值合法，且 lane 变化前一条记录必须处于 Changing
         if (!isKnownState(r.state)) report(lineNo, "unknown lcState " + r.state);
+        // 规则 7b（#016 新列）：换道进度必须落在 [0,1]；Changing 时目标车道必须不同
+        if (r.lcProgress < -1e-9 || r.lcProgress > 1.0 + 1e-9) {
+            report(lineNo, "lcProgress out of [0,1] " + std::to_string(r.lcProgress));
+        }
+        if (r.state == "Changing" && r.targetLane == r.lane) {
+            report(lineNo, "Changing but targetLane == lane");
+        }
+        if (r.targetLane < 0 || r.targetLane > 2) {
+            report(lineNo, "targetLane out of range " + std::to_string(r.targetLane));
+        }
+        if (r.desiredSpeed <= 0.0) {
+            report(lineNo, "non-positive desiredSpeed " + std::to_string(r.desiredSpeed));
+        }
 
         auto it = lastLane.find(r.id);
         if (it != lastLane.end() && it->second != r.lane) {

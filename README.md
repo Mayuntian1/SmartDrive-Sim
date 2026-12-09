@@ -46,6 +46,26 @@ cmake --build build --config Release
 .\build\Release\SmartDriveSim.exe
 ```
 
+### 命令行参数（报告出图用）
+
+```powershell
+.\build\Release\SmartDriveSim.exe --help
+
+# 默认：强制换道场景 + 120 s + 每 6 s 一辆到达车
+.\build\Release\SmartDriveSim.exe
+
+# 高密度数据（报告画速度/间距/加速度曲线、换道对比用）
+.\build\Release\SmartDriveSim.exe --scenario dense --arrival-interval 2 --out build\traj_dense.csv
+```
+
+| 参数 | 说明 | 默认 |
+|---|---|---|
+| `--scenario <名称\|序号>` | `dense` 连续超车 / `free` 自由流 / `follow` 跟驰 / `forced` 强制换道 / `abort` 初始间隙不足，或 `0..4` | `forced` |
+| `--duration <秒>` | 仿真时长 | `120` |
+| `--arrival-interval <秒>` | 车辆到达间隔，`0` 表示关闭到达事件 | `6` |
+| `--out <路径>` | 轨迹 CSV 输出路径 | `data/trajectory.csv` |
+
+
 ### Qt 图形界面版本（可选）
 
 ```powershell

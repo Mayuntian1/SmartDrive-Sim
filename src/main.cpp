@@ -1,5 +1,7 @@
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <string>
 #include "Simulation.h"
 #include "ConsoleView.h"
 
@@ -26,31 +28,116 @@ void pauseIfOwnConsole() {
 #endif
 }
 
+// 场景别名：命令行里用 ASCII 短名，避免中文参数在 Windows 控制台的编码问题
+bool parseScenario(const std::string& s, ScenarioKind& out) {
+    if (s == "dense" || s == "overtake") { out = ScenarioKind::DenseOvertaking; return true; }
+    if (s == "free") { out = ScenarioKind::FreeFlow; return true; }
+    if (s == "follow") { out = ScenarioKind::CarFollowing; return true; }
+    if (s == "forced") { out = ScenarioKind::ForcedLaneChange; return true; }
+    if (s == "abort") { out = ScenarioKind::AbortLaneChange; return true; }
+    // 也接受序号 0..count-1（与 Scenario::byIndex 一致）
+    char* end = nullptr;
+    const long idx = std::strtol(s.c_str(), &end, 10);
+    if (end != nullptr && *end == '\0' && idx >= 0 && idx < Scenario::count()) {
+        out = Scenario::byIndex(static_cast<int>(idx));
+        return true;
+    }
+    return false;
+}
+
+void printUsage(const char* exe) {
+    std::cout << "用法: " << exe << " [选项]\n"
+              << "  --scenario <名称|序号>   场景：dense/free/follow/forced/abort 或 0..4\n"
+              << "                           （默认 forced，与旧行为一致）\n"
+              << "  --duration <秒>          仿真时长（默认 120）\n"
+              << "  --arrival-interval <秒>  到达事件间隔（默认 6；0 表示关闭到达事件）\n"
+              << "  --out <路径>             轨迹 CSV 输出路径（默认 data/trajectory.csv）\n"
+              << "  --help                   显示本说明\n"
+              << "\n示例：报告出图用的高密度数据\n"
+              << "  " << exe << " --scenario dense --arrival-interval 2 --duration 120\n";
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);   // 控制台按 UTF-8 输出，避免中文乱码
 #endif
+
+    // ---- 命令行参数（默认值与旧行为完全一致）----
+    ScenarioKind kind = ScenarioKind::ForcedLaneChange;
+    double duration = 120.0;
+    double arrivalInterval = 6.0;
+    std::string outPath = "data/trajectory.csv";
+
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        auto nextValue = [&](const char* name) -> std::string {
+            if (i + 1 >= argc) {
+                std::cerr << "参数 " << name << " 缺少取值\n";
+                std::exit(2);
+            }
+            return argv[++i];
+        };
+        if (arg == "--help" || arg == "-h") {
+            printUsage(argv[0]);
+            return 0;
+        } else if (arg == "--scenario") {
+            const std::string v = nextValue("--scenario");
+            if (!parseScenario(v, kind)) {
+                std::cerr << "未知场景: " << v << "（可用 dense/free/follow/forced/abort 或 0..4）\n";
+                return 2;
+            }
+        } else if (arg == "--duration") {
+            duration = std::atof(nextValue("--duration").c_str());
+        } else if (arg == "--arrival-interval") {
+            arrivalInterval = std::atof(nextValue("--arrival-interval").c_str());
+        } else if (arg == "--out") {
+            outPath = nextValue("--out");
+        } else {
+            std::cerr << "未知参数: " << arg << "\n";
+            printUsage(argv[0]);
+            return 2;
+        }
+    }
+    if (duration <= 0.0 || arrivalInterval < 0.0) {
+        std::cerr << "--duration 必须 > 0，--arrival-interval 必须 >= 0\n";
+        return 2;
+    }
+
     std::cout << "SmartDrive-Sim: 智能汽车跟驰与换道仿真\n";
+    std::cout << "场景=" << Scenario::name(kind) << "  时长=" << duration
+              << "s  到达间隔=" << (arrivalInterval > 0.0 ? std::to_string(arrivalInterval) + "s"
+                                                          : std::string("关闭"))
+              << "\n";
 
     // 保证输出目录存在（无论从哪个工作目录运行）
-    std::filesystem::create_directories("data");
+    const std::filesystem::path csvPath(outPath);
+    if (csvPath.has_parent_path()) std::filesystem::create_directories(csvPath.parent_path());
 
     Simulation sim(800.0, 3, 3.5);
-    sim.seedScenario();
+    sim.seedScenarioOf(kind);
 
     // 到达事件演示：周期从道路起点驶入车辆，验证 step 第①步的「到达事件」（最小时间堆）
-    // 与同位置 nextafter 处理（不同车道/同一时刻到车互不覆盖）
-    for (double t = 5.0; t < 120.0; t += 6.0)
-        sim.scheduleArrival(t, static_cast<int>(t / 6.0) % 3);
+    // 与入口占用时的顺延重试（#012）。间隔越小车流越密，报告出图用 --arrival-interval 2。
+    if (arrivalInterval > 0.0) {
+        int arrivalIdx = 0;
+        for (double t = arrivalInterval; t < duration; t += arrivalInterval) {
+            sim.scheduleArrival(t, arrivalIdx % 3);
+            ++arrivalIdx;
+        }
+    }
 
-    ConsoleView view("data/trajectory.csv");
-    sim.run(view, 120.0);
+    ConsoleView view(outPath);
+    sim.run(view, duration);
     view.close();
 
-    const std::filesystem::path csv = std::filesystem::absolute("data/trajectory.csv");
+    const std::filesystem::path csv = std::filesystem::absolute(csvPath);
     std::cout << "仿真完成，轨迹已写入 " << csv.u8string() << "\n";
+    if (sim.blockedArrivals() > 0) {
+        std::cout << "注意：有 " << sim.blockedArrivals()
+                  << " 次到达因入口持续占用被放弃（可减小 --arrival-interval 或延长时长后重试）\n";
+    }
 
     pauseIfOwnConsole();
     return 0;
