@@ -13,6 +13,8 @@
 // ---------------- 极简测试框架 ----------------
 static int g_pass = 0;
 static int g_fail = 0;
+static int g_xfail = 0;
+static int g_xpass = 0;
 
 // 布尔断言：条件不成立时输出表达式原文
 #define CHECK(cond)                                                           \
@@ -36,6 +38,21 @@ static int g_fail = 0;
             ++g_fail;                                                         \
             std::printf("[FAIL] %s:%d  |%.6f - %.6f| > %.6f\n", __FILE__,     \
                         __LINE__, _a, _e, static_cast<double>(eps));          \
+        }                                                                     \
+    } while (0)
+
+// 已知限制断言：条件不成立不记为失败（对应实现还在别人的分支上），
+// 一旦成立就打印 XPASS，提示把这条改成正式的 CHECK。
+#define CHECK_XFAIL(cond, note)                                               \
+    do {                                                                      \
+        if (!(cond)) {                                                        \
+            ++g_xfail;                                                        \
+            std::printf("[XFAIL] %s:%d  %s (%s)\n", __FILE__, __LINE__,       \
+                        #cond, note);                                         \
+        } else {                                                              \
+            ++g_xpass;                                                        \
+            std::printf("[XPASS] %s:%d  %s (限制已解除，请改为 CHECK)\n",     \
+                        __FILE__, __LINE__, #cond);                           \
         }                                                                     \
     } while (0)
 
@@ -122,7 +139,23 @@ static void testMobilRejectsUnsafe() {
     CHECK(target == -1);
 }
 
-// ---------------- 用例 6：Road 增删后前后车查询正确 ----------------
+// ---------------- 用例 6：MOBIL 安全准则 bSafe（当前是已知限制） ----------------
+// 左右车道各有一辆位于 25.5 m 后方、35 m/s 逼近的后车：基线只看“间距 > s0”，
+// 会误判为安全并换道；按 MOBIL 安全准则，自车切入后该后车的预测减速度约 -98 m/s²，
+// 远低于 -bSafe(-4)，正确结果应是放弃换道（返回 -1）。
+// 等 feat/lane-change 合并后这条会自动变成 XPASS，届时把 CHECK_XFAIL 改成 CHECK。
+static void testMobilRejectsBsafeViolation() {
+    Road road(500.0, 3, 3.5);
+    const int egoId = road.addVehicle(1, 50.0, 20.0, 25.0);
+    road.addVehicle(1, 100.0, 10.0, 14.0);
+    road.addVehicle(0, 20.0, 35.0, 35.0);
+    road.addVehicle(2, 20.0, 35.0, 35.0);
+
+    const int target = MOBIL::decide(road, *road.get(egoId), IDMParams{}, MOBILParams{});
+    CHECK_XFAIL(target == -1, "MOBIL 升级前基线会误判为可换道");
+}
+
+// ---------------- 用例 7：Road 增删后前后车查询正确 ----------------
 // 三辆车 10/50/90 m，删掉中间车后，第一辆车的前车应直接变成第三辆。
 static void testRoadIndexAfterRemove() {
     Road road(500.0, 2, 3.5);
@@ -149,7 +182,7 @@ static void testRoadIndexAfterRemove() {
     CHECK(road.followerInLane(0, 10.0) == nullptr);   // 最后车无后车
 }
 
-// ---------------- 用例 7：仿真若干步后车道索引与车辆表一致 ----------------
+// ---------------- 用例 8：仿真若干步后车道索引与车辆表一致 ----------------
 // 每步核对：map 中的条目数、位置、车道号，必须与 unordered_map 完全对应。
 static void testLaneIndexConsistent() {
     Simulation sim(800.0, 3, 3.5);
@@ -185,9 +218,11 @@ int main() {
     testFollowingConverges();
     testMobilChangesWhenSafe();
     testMobilRejectsUnsafe();
+    testMobilRejectsBsafeViolation();
     testRoadIndexAfterRemove();
     testLaneIndexConsistent();
 
-    std::printf("=== %d passed, %d failed ===\n", g_pass, g_fail);
+    std::printf("=== %d passed, %d failed, %d xfail, %d xpass ===\n", g_pass, g_fail,
+                g_xfail, g_xpass);
     return g_fail == 0 ? 0 : 1;
 }

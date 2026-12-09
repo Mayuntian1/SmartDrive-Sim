@@ -35,6 +35,12 @@ add_executable(smartdrive_tests tests/test_main.cpp)
 target_link_libraries(smartdrive_tests PRIVATE smartdrive_core)
 add_test(NAME smartdrive_tests COMMAND smartdrive_tests)
 
+# ---- 轨迹 CSV 校验（需先运行 SmartDriveSim 生成 data/trajectory.csv）----
+# 文件不存在时校验器返回 2，ctest 记为 Skipped，不阻塞其他测试
+add_executable(smartdrive_csvcheck tests/validate_csv.cpp)
+add_test(NAME smartdrive_csv COMMAND smartdrive_csvcheck "${CMAKE_SOURCE_DIR}/data/trajectory.csv")
+set_tests_properties(smartdrive_csv PROPERTIES SKIP_RETURN_CODE 2)
+
 # ---- 可选 Qt6 图形界面 ----
 if (ENABLE_QT_GUI)
     find_package(Qt6 COMPONENTS Widgets REQUIRED)
